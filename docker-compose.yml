@@ -1,0 +1,58 @@
+version: "3.8"
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB: chatterbox
+      POSTGRES_USER: chatterbox
+      POSTGRES_PASSWORD: chatterbox
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - chatterbox-net
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    networks:
+      - chatterbox-net
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "8080:8080"
+    depends_on:
+      - postgres
+      - redis
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/chatterbox
+      SPRING_DATASOURCE_USERNAME: chatterbox
+      SPRING_DATASOURCE_PASSWORD: chatterbox
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+    networks:
+      - chatterbox-net
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+    networks:
+      - chatterbox-net
+
+volumes:
+  pgdata:
+
+networks:
+  chatterbox-net:
+    driver: bridge
