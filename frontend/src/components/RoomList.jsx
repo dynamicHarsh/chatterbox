@@ -100,14 +100,21 @@ export default function RoomList({ selectedRoom, onSelectRoom }) {
 
   return (
     <div className="room-list">
-      <div style={{ display: 'flex', gap: 6, marginBottom: 8 }}>
-        <button className="create-room-btn" onClick={() => { setShowCreate(!showCreate); setShowDiscover(false); }}>
+      <div className="room-actions">
+        <button
+          className="create-room-btn"
+          onClick={() => { setShowCreate(!showCreate); setShowDiscover(false); }}
+        >
           + New
         </button>
-        <button className="create-room-btn" onClick={() => { setShowDiscover(!showDiscover); setShowCreate(false); }}>
+        <button
+          className="create-room-btn"
+          onClick={() => { setShowDiscover(!showDiscover); setShowCreate(false); }}
+        >
           Discover
         </button>
       </div>
+
       {showCreate && (
         <form className="create-room-form" onSubmit={handleCreate}>
           <input
@@ -117,7 +124,7 @@ export default function RoomList({ selectedRoom, onSelectRoom }) {
             onChange={(e) => setNewRoomName(e.target.value)}
             autoFocus
           />
-          <div style={{ position: 'relative', marginTop: 6 }}>
+          <div style={{ position: 'relative' }}>
             <input
               type="text"
               placeholder="Add members..."
@@ -147,22 +154,22 @@ export default function RoomList({ selectedRoom, onSelectRoom }) {
           <button type="submit">Create</button>
         </form>
       )}
+
       {showDiscover && (
         <div style={{ marginBottom: 8 }}>
           {discoverRooms.length === 0 && <div className="empty-state">No rooms to join</div>}
           {discoverRooms.map((room) => (
-            <div key={room.id} className="room-item" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div key={room.id} className="discover-item">
               <span># {room.name}</span>
-              <button
-                onClick={() => handleJoin(room)}
-                style={{ fontSize: 12, padding: '2px 8px', cursor: 'pointer' }}
-              >
+              <button className="discover-join-btn" onClick={() => handleJoin(room)}>
                 Join
               </button>
             </div>
           ))}
         </div>
       )}
+
+      <div className="room-section-label">Channels</div>
       {rooms.length === 0 && !showDiscover && <div className="empty-state">No rooms yet</div>}
       {rooms.map((room) => (
         <div
@@ -170,7 +177,8 @@ export default function RoomList({ selectedRoom, onSelectRoom }) {
           className={`room-item${selectedRoom?.id === room.id ? ' active' : ''}`}
           onClick={() => onSelectRoom(room)}
         >
-          # {room.name}
+          <span className="room-hash">#</span>
+          {room.name}
         </div>
       ))}
     </div>

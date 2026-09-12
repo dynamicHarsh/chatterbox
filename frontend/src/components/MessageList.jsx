@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import client from '../api/client';
 import { useAuth } from '../hooks/useAuth';
+import { getAvatarColor } from '../utils/avatar';
 
 export default function MessageList({ room, newMessage, readUpdate }) {
   const [messages, setMessages] = useState([]);
@@ -75,7 +76,16 @@ export default function MessageList({ room, newMessage, readUpdate }) {
   }, [messages]);
 
   if (!room) {
-    return <div className="no-room-selected">Select a room to start chatting</div>;
+    return (
+      <div className="no-room-selected">
+        <div className="no-room-icon">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+          </svg>
+        </div>
+        Select a room to start chatting
+      </div>
+    );
   }
 
   const isReadByOthers = (msgId) => {
@@ -88,23 +98,36 @@ export default function MessageList({ room, newMessage, readUpdate }) {
   return (
     <div className="message-area">
       {messages.length === 0 && (
-        <div className="empty-state" style={{ textAlign: 'center', marginTop: 'auto', marginBottom: 'auto' }}>
-          No messages yet. Say something!
+        <div className="empty-state-messages">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+          </svg>
+          <p>No messages yet. Say something!</p>
         </div>
       )}
       {messages.map((msg, i) => {
-        const isOwn = msg.senderUsername === username || msg.sender === username;
+        const sender = msg.senderUsername || msg.sender;
+        const isOwn = sender === username;
         return (
-          <div key={msg.id || i} className={`message${isOwn ? ' own' : ''}`}>
-            {!isOwn && <div className="sender">{msg.senderUsername || msg.sender}</div>}
-            <div>{msg.content}</div>
-            <div className="time">
-              {msg.createdAt && new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-              {isOwn && msg.id && (
-                <span className={`read-ticks${isReadByOthers(msg.id) ? ' read' : ''}`}>
-                  {isReadByOthers(msg.id) ? ' ✓✓' : ' ✓'}
+          <div key={msg.id || i} className={`message-row${isOwn ? ' own' : ''}`}>
+            {!isOwn && (
+              <div className="avatar avatar-sm" style={{ backgroundColor: getAvatarColor(sender) }}>
+                {sender[0].toUpperCase()}
+              </div>
+            )}
+            <div className="message-bubble">
+              {!isOwn && <div className="message-sender">{sender}</div>}
+              <div className="message-content">
+                <span className="message-text-wrap">{msg.content}</span>
+                <span className="message-meta">
+                  {msg.createdAt && new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                  {isOwn && msg.id && (
+                    <span className={`read-ticks${isReadByOthers(msg.id) ? ' read' : ''}`}>
+                      {isReadByOthers(msg.id) ? ' ✓✓' : ' ✓'}
+                    </span>
+                  )}
                 </span>
-              )}
+              </div>
             </div>
           </div>
         );

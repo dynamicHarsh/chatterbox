@@ -5,6 +5,7 @@ import OnlineUsers from '../components/OnlineUsers';
 import RoomList from '../components/RoomList';
 import { useAuth } from '../hooks/useAuth';
 import { useWebSocket } from '../hooks/useWebSocket';
+import { getAvatarColor } from '../utils/avatar';
 
 export default function Chat() {
   const { token, username, logout } = useAuth();
@@ -13,6 +14,8 @@ export default function Chat() {
   const [newMessage, setNewMessage] = useState(null);
   const [presenceUpdate, setPresenceUpdate] = useState(null);
   const [readUpdate, setReadUpdate] = useState(null);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [onlinePanelOpen, setOnlinePanelOpen] = useState(false);
   const subsRef = useRef([]);
 
   useEffect(() => {
@@ -47,32 +50,110 @@ export default function Chat() {
     [selectedRoom, send]
   );
 
+  const handleSelectRoom = useCallback((room) => {
+    setSelectedRoom(room);
+    setSidebarOpen(false);
+  }, []);
+
   return (
     <div className="chat-page">
-      <div className="sidebar">
+      {(sidebarOpen || onlinePanelOpen) && (
+        <div
+          className="mobile-backdrop"
+          onClick={() => { setSidebarOpen(false); setOnlinePanelOpen(false); }}
+        />
+      )}
+
+      <div className={`sidebar${sidebarOpen ? ' open' : ''}`}>
         <div className="sidebar-header">
+          <div className="brand-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+            </svg>
+          </div>
           <h2>ChatterBox</h2>
-          <button className="logout-btn" onClick={() => { disconnect(); logout(); }}>
-            Logout ({username})
+          <button
+            className="mobile-close-btn"
+            onClick={() => setSidebarOpen(false)}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
           </button>
         </div>
-        <RoomList selectedRoom={selectedRoom} onSelectRoom={setSelectedRoom} />
+
+        <RoomList selectedRoom={selectedRoom} onSelectRoom={handleSelectRoom} />
+
+        <div className="sidebar-footer">
+          <div className="avatar avatar-sm" style={{ backgroundColor: getAvatarColor(username) }}>
+            {username[0].toUpperCase()}
+          </div>
+          <span className="sidebar-username">{username}</span>
+          <button
+            className="logout-icon-btn"
+            onClick={() => { disconnect(); logout(); }}
+            title="Logout"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+              <polyline points="16 17 21 12 16 7" />
+              <line x1="21" y1="12" x2="9" y2="12" />
+            </svg>
+          </button>
+        </div>
       </div>
 
       <div className="chat-main">
         <div className="chat-header">
-          {selectedRoom ? `# ${selectedRoom.name}` : 'ChatterBox'}
-          {connected && selectedRoom && (
-            <span style={{ fontSize: 12, color: 'var(--success)', marginLeft: 8 }}>
-              connected
-            </span>
+          <button
+            className="mobile-toggle-btn sidebar-toggle"
+            onClick={() => { setSidebarOpen(true); setOnlinePanelOpen(false); }}
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <line x1="3" y1="6" x2="21" y2="6" />
+              <line x1="3" y1="12" x2="21" y2="12" />
+              <line x1="3" y1="18" x2="21" y2="18" />
+            </svg>
+          </button>
+
+          {selectedRoom ? (
+            <div className="chat-header-title">
+              <span className="chat-header-hash">#</span>
+              {selectedRoom.name}
+              {connected && (
+                <span className="connection-badge">
+                  <span className="connection-dot" />
+                  connected
+                </span>
+              )}
+            </div>
+          ) : (
+            <div className="chat-header-title">ChatterBox</div>
           )}
+
+          <button
+            className="mobile-toggle-btn online-toggle"
+            onClick={() => { setOnlinePanelOpen(true); setSidebarOpen(false); }}
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+              <circle cx="9" cy="7" r="4" />
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+              <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+            </svg>
+          </button>
         </div>
         <MessageList room={selectedRoom} newMessage={newMessage} readUpdate={readUpdate} />
         <MessageInput onSend={handleSend} disabled={!selectedRoom} />
       </div>
 
-      <OnlineUsers room={selectedRoom} presenceUpdate={presenceUpdate} />
+      <OnlineUsers
+        room={selectedRoom}
+        presenceUpdate={presenceUpdate}
+        open={onlinePanelOpen}
+        onClose={() => setOnlinePanelOpen(false)}
+      />
     </div>
   );
 }

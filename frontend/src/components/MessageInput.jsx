@@ -20,8 +20,10 @@ export default function MessageInput({ onSend, disabled }) {
         onChange={(e) => setText(e.target.value)}
         disabled={disabled}
       />
-      <button type="submit" disabled={disabled || !text.trim()}>
-        Send
+      <button type="submit" className="send-btn" disabled={disabled || !text.trim()}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+          <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" />
+        </svg>
       </button>
     </form>
   );
