@@ -75,5 +75,30 @@ public class MessageService {
         return new CursorPage(responseList, nextCursor);
     }
 
+    public List<MessageResponse> searchMessages(Long roomId, String query, int limit) {
+        List<Message> messages = messageRepository.searchInRoom(roomId, query, limit);
+
+        List<Long> senderIds = messages.stream().map(Message::getSenderId).distinct().toList();
+        Map<Long, String> usernameMap = userRepository.findAllById(senderIds).stream()
+                .collect(Collectors.toMap(User::getId, User::getUsername));
+
+        return messages.stream()
+                .map(m -> MessageResponse.from(m, usernameMap.get(m.getSenderId())))
+                .toList();
+    }
+
+    public List<MessageResponse> getMessageContext(Long roomId, Long messageId, int around) {
+        List<Message> messages = messageRepository.findContextAround(roomId, messageId, around);
+        messages.sort((a, b) -> a.getId().compareTo(b.getId()));
+
+        List<Long> senderIds = messages.stream().map(Message::getSenderId).distinct().toList();
+        Map<Long, String> usernameMap = userRepository.findAllById(senderIds).stream()
+                .collect(Collectors.toMap(User::getId, User::getUsername));
+
+        return messages.stream()
+                .map(m -> MessageResponse.from(m, usernameMap.get(m.getSenderId())))
+                .toList();
+    }
+
     public record CursorPage(List<MessageResponse> messages, LocalDateTime nextCursor) {}
 }
