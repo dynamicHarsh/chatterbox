@@ -3,10 +3,12 @@ import client from '../api/client';
 import { useAuth } from '../hooks/useAuth';
 import { getAvatarColor } from '../utils/avatar';
 
-export default function MessageList({ room, newMessage, readUpdate }) {
+export default function MessageList({ room, newMessage, readUpdate, jumpToMessageId }) {
   const [messages, setMessages] = useState([]);
   const [readReceipts, setReadReceipts] = useState({});
+  const [highlightId, setHighlightId] = useState(null);
   const bottomRef = useRef(null);
+  const areaRef = useRef(null);
   const { username, userId } = useAuth();
 
   const fetchReceipts = useCallback(() => {
@@ -72,8 +74,34 @@ export default function MessageList({ room, newMessage, readUpdate }) {
   }, [readUpdate]);
 
   useEffect(() => {
+    if (!jumpToMessageId || !room) return;
+
+    const tryScroll = () => {
+      const el = areaRef.current?.querySelector(`[data-msg-id="${jumpToMessageId}"]`);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        setHighlightId(jumpToMessageId);
+        setTimeout(() => setHighlightId(null), 2000);
+      }
+    };
+
+    const existing = messages.find((m) => m.id === jumpToMessageId);
+    if (existing) {
+      setTimeout(tryScroll, 50);
+    } else {
+      client.get(`/rooms/${room.id}/messages/context`, { params: { messageId: jumpToMessageId, around: 25 } })
+        .then(({ data }) => {
+          setMessages(data || []);
+          setTimeout(tryScroll, 100);
+        })
+        .catch(() => {});
+    }
+  }, [jumpToMessageId, room]);
+
+  useEffect(() => {
+    if (jumpToMessageId) return;
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages]);
+  }, [messages, jumpToMessageId]);
 
   if (!room) {
     return (
@@ -96,7 +124,7 @@ export default function MessageList({ room, newMessage, readUpdate }) {
   };
 
   return (
-    <div className="message-area">
+    <div className="message-area" ref={areaRef}>
       {messages.length === 0 && (
         <div className="empty-state-messages">
           <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round">
@@ -109,7 +137,7 @@ export default function MessageList({ room, newMessage, readUpdate }) {
         const sender = msg.senderUsername || msg.sender;
         const isOwn = sender === username;
         return (
-          <div key={msg.id || i} className={`message-row${isOwn ? ' own' : ''}`}>
+          <div key={msg.id || i} data-msg-id={msg.id} className={`message-row${isOwn ? ' own' : ''}${highlightId === msg.id ? ' highlight' : ''}`}>
             {!isOwn && (
               <div className="avatar avatar-sm" style={{ backgroundColor: getAvatarColor(sender) }}>
                 {sender[0].toUpperCase()}

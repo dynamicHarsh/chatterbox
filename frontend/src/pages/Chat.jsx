@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import MessageInput from '../components/MessageInput';
 import MessageList from '../components/MessageList';
+import MessageSearch from '../components/MessageSearch';
 import OnlineUsers from '../components/OnlineUsers';
 import RoomList from '../components/RoomList';
 import { useAuth } from '../hooks/useAuth';
@@ -16,6 +17,8 @@ export default function Chat() {
   const [readUpdate, setReadUpdate] = useState(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [onlinePanelOpen, setOnlinePanelOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [jumpToMessageId, setJumpToMessageId] = useState(null);
   const subsRef = useRef([]);
 
   useEffect(() => {
@@ -132,6 +135,19 @@ export default function Chat() {
             <div className="chat-header-title">ChatterBox</div>
           )}
 
+          {selectedRoom && (
+            <button
+              className="mobile-toggle-btn search-toggle"
+              onClick={() => setSearchOpen((v) => !v)}
+              title="Search messages"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+            </button>
+          )}
+
           <button
             className="mobile-toggle-btn online-toggle"
             onClick={() => { setOnlinePanelOpen(true); setSidebarOpen(false); }}
@@ -144,7 +160,10 @@ export default function Chat() {
             </svg>
           </button>
         </div>
-        <MessageList room={selectedRoom} newMessage={newMessage} readUpdate={readUpdate} />
+        {searchOpen && selectedRoom && (
+          <MessageSearch room={selectedRoom} onClose={() => setSearchOpen(false)} onJumpTo={(msgId) => { setJumpToMessageId(null); setTimeout(() => setJumpToMessageId(msgId), 0); setSearchOpen(false); }} />
+        )}
+        <MessageList room={selectedRoom} newMessage={newMessage} readUpdate={readUpdate} jumpToMessageId={jumpToMessageId} />
         <MessageInput onSend={handleSend} disabled={!selectedRoom} />
       </div>
 
