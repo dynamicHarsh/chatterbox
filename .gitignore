@@ -23,3 +23,7 @@ Thumbs.db
 
 # Logs
 *.log
+
+# Local project notes
+/BUILD_SPEC.md
+/HANDOFF.md
